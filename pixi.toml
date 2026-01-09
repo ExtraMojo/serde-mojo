@@ -1,0 +1,50 @@
+[workspace]
+authors = ["Seth Stadick <sstadick@gmail.com>"]
+channels = [
+    "https://prefix.dev/conda-forge",
+    "https://conda.modular.com/max-nightly",
+]
+description = "Serde for Mojo"
+platforms = ["osx-arm64", "linux-64", "linux-aarch64"]
+license = "Unlicense OR MIT"
+preview = ["pixi-build"]
+
+[package]
+name = "serde-mojo"
+version = "0.19.0"
+
+[package.build]
+backend = { name = "pixi-build-mojo", version = "0.*" }
+channels = [
+    "https://prefix.dev/pixi-build-backends",
+    "https://prefix.dev/conda-forge",
+]
+
+[package.host-dependencies]
+mojo-compiler = "=0.25.7"
+
+[package.build-dependencies]
+mojo-compiler = "=0.25.7"
+
+[package.run-dependencies]
+mojo-compiler = "=0.25.7"
+
+# These are basically just dev deps, the real deps are specified in the recipe.yaml
+[dependencies]
+mojo = ">=0.26.1.0.dev2025112705,<0.27"
+extramojo = { git = "https://github.com/ExtraMojo/ExtraMojo.git", branch = "nightly" }
+emberjson = { git = "https://github.com/sstadick/EmberJson", branch = "serde_compat" }
+
+[tasks]
+build = "pixi run mojo package serde_mojo -o serde_mojo.mojopkg"
+r = { cmd = "pixi run mojo run -I . " }                                                                    # run
+t = { cmd = "sh -c 'find ./tests -name test_*.mojo | xargs -I % pixi run mojo run -I . -D ASSERT=all %'" } # test
+format = "pixi run mojo format ./"
+#t = { cmd = "pixi run mojo test -I . -D ASSERT=all" }
+#test = { cmd = "pixi run mojo run -I . tests/test_file.mojo", depends-on = ["t",] }
+
+# rattler-build tasks
+rbuild = "pixi build"
+rtest = { cmd = "rattler-build test -c conda-forge -c https://conda.modular.com/max-nightly --package-file ./serde_mojo*.conda", depends-on = [
+    "rbuild",
+] }
