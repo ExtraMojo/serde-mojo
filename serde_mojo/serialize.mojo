@@ -83,6 +83,6 @@ trait Serialize:
             # TODO: support Sequence type
             # TODO: support nested struct
             else:
-                raise Error("Unknown type: " + get_type_name[field_type]())
+                raise Error("Unsupported type: " + get_type_name[field_type]())
             serializer.end_field(i, len(Self.names) - 1 == i)
         serializer.end_struct()

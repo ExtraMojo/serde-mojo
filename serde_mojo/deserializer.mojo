@@ -4,7 +4,7 @@ struct FieldId(ImplicitlyCopyable):
     var index: Int
 
 
-trait Deserializer:
+trait OwnedDeserializer:
     """Formats implement this."""
 
     comptime GenericField: Movable

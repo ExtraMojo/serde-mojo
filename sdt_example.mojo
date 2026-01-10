@@ -27,10 +27,9 @@ fn main() raises:
         Person("Horus", 1000000, 666.66, False),
         Person("Bill", 20, 1.0, True),
     ]
+
     var writer = DelimWriter[Record=Person](
-        BufferedWriter(
-            open("/Users/u103330/dev/serde-mojo/test_person.csv", "w")
-        ),
+        BufferedWriter(open("./test_person.csv", "w")),
         delim=",",
         write_header=True,
     )
@@ -39,9 +38,7 @@ fn main() raises:
         person.serialize(writer)
 
     var reader = DelimReader[Person](
-        BufferedReader(
-            open("/Users/u103330/dev/serde-mojo/test_person.csv", "r")
-        ),
+        BufferedReader(open("./test_person.csv", "r")),
         has_header=True,
         delim=ord(","),
     )

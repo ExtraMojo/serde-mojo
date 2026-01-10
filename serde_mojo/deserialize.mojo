@@ -7,7 +7,7 @@ from reflection import (
 )
 from sys.intrinsics import _type_is_eq
 
-from serde_mojo import Deserializer
+from serde_mojo import OwnedDeserializer
 from serde_mojo.deserializer import FieldId
 
 
@@ -19,7 +19,7 @@ trait Deserialize(Defaultable, Movable):
     comptime field_types = struct_field_types[Self]()
 
     @staticmethod
-    fn deserialize[D: Deserializer](mut deserializer: D) raises -> Self:
+    fn deserialize[D: OwnedDeserializer](mut deserializer: D) raises -> Self:
         var ret = Self()
 
         deserializer.begin_struct(get_type_name[Self](), Self.field_count)
@@ -96,61 +96,26 @@ trait Deserialize(Defaultable, Movable):
                 field.bitcast[String]()[] = deserializer.deserialize_string(
                     field_id
                 )
-            elif conforms_to(
-                field_type, Deserialize
-            ):  # Deserialize enforces Defaultable as well
-                comptime t = struct_field_type_by_name[Self, "job"]()
-                var x: t.T = {}
+            # elif conforms_to(
+            #     field_type, Deserialize
+            # ):  # Deserialize enforces Defaultable as well
+            #     comptime t = struct_field_type_by_name[Self, "job"]()
+            #     var x: t.T = {}
 
-                # ref r = __struct_field_ref(i, ret)
-                # print("hi")
-                # var d = trait_downcast[Deserialize](r)
-                # var result = UnsafePointer(to=d.deserialize(deserializer))
-                # print(result)
+            #     # ref r = __struct_field_ref(i, ret)
+            #     # print("hi")
+            #     # var d = trait_downcast[Deserialize](r)
+            #     # var result = UnsafePointer(to=d.deserialize(deserializer))
+            #     # print(result)
 
-                # Feels sketchy / wrong
-                field.bitcast[field_type]()[] = x.deserialize(deserializer)
+            #     # Feels sketchy / wrong
+            #     field.bitcast[field_type]()[] = x.deserialize(deserializer)
             # TODO: support dict-like type
             # TODO: support Sequence type
             # TODO: support nested struct
             else:
-                raise Error("Unknown type: " + get_type_name[field_type]())
+                raise Error("Unsupported type: " + get_type_name[field_type]())
             deserializer.end_field(i, i == Self.field_count - 1)
         deserializer.end_struct()
 
         return ret^
-
-
-struct Point:
-    var x: Int
-    var y: Float64
-
-
-fn example():
-    # Get the type of field "x"
-    comptime x_type = struct_field_type_by_name_static[Point, "x"]()
-    # x_type.T is Int
-    var value: x_type.T = 42
-
-
-@register_passable("trivial")
-struct ReflectedType[T: __mlir_type.`!kgen.type`]:
-    @always_inline("nodebug")
-    fn __init__(out self):
-        """Create a ReflectedType instance."""
-        pass
-
-
-fn struct_field_type_by_name_static[
-    StructT: AnyType,
-    name: StaticString,
-]() -> ReflectedType[
-    __mlir_attr[
-        `#kgen.struct_field_type_by_name<`,
-        StructT,
-        `, `,
-        name,
-        `> : !kgen.type`,
-    ]
-]:
-    return {}

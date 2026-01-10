@@ -1,7 +1,7 @@
 from extramojo.io.buffered import BufferedReader, BufferedWriter
 from extramojo.bstr.bstr import SplitIterator, SplitIteratorPos, StartEnd
 
-from serde_mojo import Deserialize, Deserializer
+from serde_mojo import Deserialize, OwnedDeserializer
 from serde_mojo.deserializer import FieldId
 
 # TODO: support for:
@@ -14,11 +14,13 @@ from serde_mojo.deserializer import FieldId
 
 struct DelimReader[
     RowType: Deserialize & Movable & Defaultable & ImplicitlyDestructible
-](Deserializer, Movable):
+](Movable, OwnedDeserializer):
     """Read delimited data that is delimited by a single bytes.
 
     The `RowType` must implement `FromBytes` which is passed an iterator over the split up line.
     """
+
+    comptime GenericField = String
 
     var field_storage: InlineArray[StartEnd, Self.RowType.field_count]
 
@@ -132,7 +134,7 @@ struct DelimReader[
             raise StopIteration()
 
     @staticmethod
-    fn str_to_bool(x: StringSlice) raises -> Bool:
+    fn str_to_bool(read x: String) raises -> Bool:
         if x == "True" or x == "true" or x == "T" or x == "t" or x == "1":
             return True
         elif x == "False" or x == "false" or x == "F" or x == "f" or x == "0":
@@ -175,28 +177,26 @@ struct DelimReader[
 
         @parameter
         if dtype.is_floating_point():
-            return Scalar[dtype](atof(StringSlice(unsafe_from_utf8=value)))
+            return Scalar[dtype](atof(value))
         elif dtype.is_integral():
-            return Scalar[dtype](atol(StringSlice(unsafe_from_utf8=value)))
+            return Scalar[dtype](atol(value))
         elif dtype == DType.bool:
-            return Scalar[dtype](
-                Self.str_to_bool(StringSlice(unsafe_from_utf8=value))
-            )
+            return Scalar[dtype](Self.str_to_bool(value))
         else:
             raise Error("Unparsable dtype?")
 
-    fn deserialize_string[
-        origin: MutOrigin
-    ](ref [origin]self, field_id: FieldId) raises -> StringSlice[origin]:
+    fn deserialize_string(mut self, field_id: FieldId) raises -> String:
         var value = self.get_field(field_id)
-        return rebind[StringSlice[origin]](StringSlice(unsafe_from_utf8=value))
+        return value
 
-    fn get_field[
-        origin: MutOrigin,
-    ](ref [origin]self, field_id: FieldId) raises -> Span[UInt8, origin]:
+    fn get_field(mut self, field_id: FieldId) raises -> Self.GenericField:
         # TODO: field ID can just be the index?
         var rng = self.field_storage[field_id.index]
-        return rebind[Span[UInt8, origin]](self.buffer[rng.start : rng.end])
+        # return rebind[Span[UInt8, origin_of(self)]](
+        #     self.buffer[rng.start : rng.end]
+        # )
+        return String(unsafe_from_utf8=self.buffer[rng.start : rng.end])
+
         # var split = SplitIterator(
         #     self.buffer[self.buffer_pos :], split_on=self.delim
         # )
